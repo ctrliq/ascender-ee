@@ -38,8 +38,13 @@ def inspect(ref):
 
 
 def quote(value):
-    # Double-quoted Dockerfile value: escape like JSON, and keep $ literal.
-    return json.dumps(value).replace("$", "\\$")
+    # A double-quoted Dockerfile word: only \, " and $ are special inside it.
+    # Anything else, non-ASCII included, is kept as is (JSON escaping would turn
+    # "café" into a literal "café").
+    if "\n" in value or "\r" in value:
+        sys.exit(f"flatten_image: cannot carry over a value with a line break: {value!r}")
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
+    return f'"{escaped}"'
 
 
 def dockerfile(source_ref, config):
