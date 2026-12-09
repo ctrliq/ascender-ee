@@ -11,7 +11,7 @@ dependencies:
     python_path: /usr/bin/python3.12
   ansible_core:
     # Avoid Ansible 2.17 and above as it dropped support for Python 3.6, so it will not work with dnf on EL8 or below machines
-    package_pip: ansible-core>=2.16.14,<2.17
+    package_pip: ansible-core>=2.16.20,<2.17
   ansible_runner:
     package_pip: ansible-runner
   galaxy: |
@@ -22,39 +22,39 @@ dependencies:
       - name: amazon.aws
         version: "9.5.0"
       - name: ansible.posix
-        version: ">=2.0.0"
+        version: "2.2.2"
       - name: ansible.utils
-        version: ">=6.0.0"
+        version: "6.1.1"
       - name: ansible.windows
-        version: ">=3.1.0"
+        version: "3.9.2"
       - name: awx.awx
         version: "24.6.1"
       - name: azure.azcollection
-        version: ">=3.6.0"
+        version: "4.3.0"
       - name: community.aws
         version: "9.3.0"
       - name: community.general
-        version: ">=11.0.0"
+        version: "11.4.10"
       - name: community.windows
-        version: ">=3.0.0"
+        version: "3.3.0"
       - name: community.vmware
         version: "4.8.6"
       - name: kubernetes.core
-        version: ">=6.0.0"
+        version: "6.6.0"
       - name: microsoft.ad
-        version: ">=1.9.1"
+        version: "1.12.1"
       - name: netbox.netbox
-        version: ">=3.24.0"
+        version: "3.24.0"
       - name: google.cloud
-        version: ">=1.6.0"
+        version: "1.16.0"
       - name: openstack.cloud
-        version: ">=2.4.1"
+        version: "2.7.0"
       - name: ovirt.ovirt
-        version: ">=3.2.1"
+        version: "3.2.1"
       - name: theforeman.foreman
-        version: ">=5.4.0"
+        version: "6.0.0"
       - name: vmware.vmware
-        version: ">=2.9.0"
+        version: "2.13.0"
   system: |
     buildah [platform:rpm]
     crypto-policies-scripts
@@ -77,7 +77,7 @@ dependencies:
   python: |
     ansible-builder
     ansible-sign
-    git+https://github.com/ctrliq/ascender-kit.git@25.7.0
+    ascender-kit==25.7.0
     jmespath
     ncclient
     paramiko
@@ -115,8 +115,24 @@ additional_build_files:
   - src: files/git.py.diff
     dest: files
 additional_build_steps:
+  # ansible-builder's assemble and install-from-bindep scripts run $PIPCMD; point
+  # it at uv, which resolves and installs much faster than pip. These are ARGs
+  # rather than ENVs so none of them end up in the image's environment.
+  prepend_builder:
+    # assemble activates a venv, which uv uses; it skips .pyc compilation by
+    # default, which the throwaway builder venv does not need.
+    - ARG PIPCMD="uv pip"
+    - ARG UV_LINK_MODE=copy
+  prepend_final:
+    - ARG PIPCMD="uv pip"
+    - ARG UV_LINK_MODE=copy
+    - ARG UV_SYSTEM_PYTHON=1
+    - ARG UV_PYTHON=/usr/bin/python3.12
+    - ARG UV_BREAK_SYSTEM_PACKAGES=1
+    # Ascender jobs import these modules at runtime, so keep the .pyc files.
+    - ARG UV_COMPILE_BYTECODE=1
   append_base:
-    - RUN $PYCMD -m pip install -U pip
+    - RUN $PYCMD -m pip install --no-cache-dir -U pip uv==0.13.13
   append_final:
     - COPY --from=quay.io/ansible/receptor:devel /usr/bin/receptor /usr/bin/receptor
     - RUN mkdir -p /var/run/receptor
@@ -148,3 +164,5 @@ additional_build_steps:
     # wheels; PEP 420 resolves the com/vmware namespaces without them, and they
     # break pip's isolated build environment for any source build (ctrliq/ascender#767)
     - RUN rm -f /usr/local/lib/python3.12/site-packages/*-nspkg.pth
+    # uv is only needed to build the image
+    - RUN $PYCMD -m pip uninstall -y uv
