@@ -12,20 +12,22 @@ git clone https://github.com/<your-user>/ascender-ee.git
 cd ascender-ee
 ```
 
-Install [ansible-builder](https://ansible-builder.readthedocs.io/en/stable/installation/),
-then build the image:
+Install [tox](https://tox.wiki/), Python 3.12, and Docker, then build the
+image:
 
 ```bash
-ansible-builder build -v3 -t ghcr.io/ctrliq/ascender-ee
+tox -e docker
 ```
+
+tox installs [ansible-builder](https://ansible-builder.readthedocs.io/en/stable/installation/),
+builds `ghcr.io/ctrliq/ascender-ee:latest`, and flattens it into a single layer
+(see [`tools/flatten_image.py`](./tools/flatten_image.py)). Build through tox
+rather than running `ansible-builder build` directly, which leaves the image
+much larger. To build with Podman, use `tox -e podman`.
 
 ## Running tests
 
-A successful build is the primary check. Linting runs through tox:
-
-```bash
-tox
-```
+A successful build is the primary check.
 
 Collections and Python packages baked into the image are pinned in
 [`execution-environment.yml`](./execution-environment.yml). When adding one,

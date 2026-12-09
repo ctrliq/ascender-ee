@@ -8,8 +8,8 @@ The default execution environment for [Ascender](https://github.com/ctrliq/ascen
 
 ## Requirements
 
-- [ansible-builder](https://ansible-builder.readthedocs.io/en/stable/installation/)
-- Podman, or Docker with `--container-runtime=docker`
+- [tox](https://tox.wiki/) and Python 3.12; tox installs [ansible-builder](https://ansible-builder.readthedocs.io/en/stable/installation/) for you
+- Docker, or Podman
 
 ## Installation
 
@@ -24,8 +24,16 @@ podman pull ghcr.io/ctrliq/ascender-ee:latest
 Run from the root of this repository:
 
 ```bash
-ansible-builder build -v3 -t ghcr.io/ctrliq/ascender-ee
+tox -e docker
 ```
+
+This builds `ghcr.io/ctrliq/ascender-ee:latest` and flattens it into a single
+layer. Use `tox -e podman` to build with Podman instead. Pass extra
+`ansible-builder build` options after `--`, for example
+`tox -e docker -- --tag=ghcr.io/ctrliq/ascender-ee:test`.
+
+Build through tox rather than running `ansible-builder build` directly: the
+image is only its intended size once flattened, and tox does that step.
 
 Add the image in Ascender under Administration then Execution Environments, then select it on a job template.
 
@@ -45,15 +53,14 @@ Image contents are declared in [`execution-environment.yml`](./execution-environ
 - **Base**: Rocky Linux 9 with Python 3.12 and `dnf` as the package manager
 - **Ansible**: `ansible-core` 2.16, held below 2.17 to keep EL8 Python 3.6 support
 - **Runtime**: `ansible-runner`, plus `receptor` for Ascender automation mesh
-- **18 collections**, including `ctrliq.ascender`, AWS, Azure, GCP, VMware, and Windows
+- **19 collections**, including `ctrliq.ascender`, AWS, Azure, GCP, VMware, and Windows
 - **Credential support**: Kerberos, CredSSP, WinRM, PSRP, and `ansible-sign`
 
 ## Testing
 
 CI builds the image on every pull request, which is the check that matters here.
 
-- **Build**: `ansible-builder build -v3 -t ghcr.io/ctrliq/ascender-ee`
-- **Lint**: `tox`
+- **Build**: `tox -e docker`
 
 ## The Ascender ecosystem
 
