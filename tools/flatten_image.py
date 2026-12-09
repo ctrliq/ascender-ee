@@ -52,6 +52,8 @@ def dockerfile(source_ref, config):
     if unsupported or config.get("OnBuild"):
         sys.exit(f"flatten_image: cannot carry over config keys: {unsupported or ['OnBuild']}")
 
+    # Config values are already resolved, but Docker expands $VARS in these
+    # directives again, so every value goes through quote().
     lines = [f"FROM {source_ref} AS src", "FROM scratch", "COPY --from=src / /"]
     for entry in config.get("Env") or []:
         key, _, value = entry.partition("=")
@@ -63,13 +65,13 @@ def dockerfile(source_ref, config):
     if config.get("Volumes"):
         lines.append(f"VOLUME {json.dumps(sorted(config['Volumes']))}")
     if config.get("StopSignal"):
-        lines.append(f"STOPSIGNAL {config['StopSignal']}")
+        lines.append(f"STOPSIGNAL {quote(config['StopSignal'])}")
     if config.get("Shell"):
         lines.append(f"SHELL {json.dumps(config['Shell'])}")
     if config.get("WorkingDir"):
-        lines.append(f"WORKDIR {config['WorkingDir']}")
+        lines.append(f"WORKDIR {quote(config['WorkingDir'])}")
     if config.get("User"):
-        lines.append(f"USER {config['User']}")
+        lines.append(f"USER {quote(config['User'])}")
     # ENTRYPOINT resets CMD, so CMD has to come after it.
     if config.get("Entrypoint"):
         lines.append(f"ENTRYPOINT {json.dumps(config['Entrypoint'])}")
