@@ -80,6 +80,11 @@ def main():
     image_id, tags = source["Id"], source.get("RepoTags") or []
     if not tags:
         sys.exit(f"flatten_image: {sys.argv[1]} has no tags to move")
+    # Build for the source image's platform, not the host's: otherwise BuildKit
+    # cannot find a foreign-architecture image locally and the result would be
+    # labelled with the wrong architecture.
+    platform = "/".join(filter(None, (source["Os"], source["Architecture"],
+                                      source.get("Variant"))))
 
     # BuildKit cannot use a bare image ID in FROM, so pin a temporary tag to it.
     source_ref = f"localhost/flatten-source:{image_id.split(':')[-1][:12]}"
@@ -87,7 +92,8 @@ def main():
     try:
         with tempfile.TemporaryDirectory() as empty_context:
             tag_args = [arg for tag in tags for arg in ("-t", tag)]
-            docker("build", "--pull=false", *tag_args, "-f", "-", empty_context,
+            docker("build", "--pull=false", f"--platform={platform}", *tag_args,
+                   "-f", "-", empty_context,
                    input=dockerfile(source_ref, source["Config"]))
     finally:
         # The build moved every other tag, so this was the layered image's last
