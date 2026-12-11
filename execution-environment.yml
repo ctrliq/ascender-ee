@@ -78,7 +78,7 @@ dependencies:
     ansible-builder
     ansible-sign
     ascender-kit==25.7.0
-    gcloud
+    google-cloud-cli
     jmespath
     ncclient
     paramiko
