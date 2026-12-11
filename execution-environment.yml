@@ -18,7 +18,7 @@ dependencies:
     ---
     collections:
       - name: ctrliq.ascender
-        version: "25.7.0"
+        version: "25.7.1"
       - name: amazon.aws
         version: "9.5.0"
       - name: ansible.posix
@@ -77,7 +77,7 @@ dependencies:
   python: |
     ansible-builder
     ansible-sign
-    ascender-kit==25.7.0
+    ascender-kit==25.7.1
     jmespath
     ncclient
     paramiko
